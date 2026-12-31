@@ -46,12 +46,12 @@ export async function evalWithMetric(
   };
 
   // Handle context/query based on metric
-  if (metric === "answer_relevancy") {
-    // answer_relevancy requires query
+  if (metric === "answer_relevancy" || metric === "bias" || metric === "toxicity") {
+    // These metrics require the user's question
     if (typeof contextOrQuery === "string") {
       payload.query = contextOrQuery;
     } else {
-      throw new Error("answer_relevancy requires query as string");
+      throw new Error(`${metric} requires query as string`);
     }
   } else if (metric === "faithfulness") {
     // faithfulness works best with context array

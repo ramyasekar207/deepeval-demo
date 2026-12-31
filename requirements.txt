@@ -5,6 +5,7 @@ fastapi==0.115.0
 uvicorn==0.31.0
 pydantic==2.12.4
 python-dotenv==1.2.1
-deepeval==3.7.0
-litellm==1.43.0
+deepeval==3.8.9
+litellm==1.53.1
+sentry-sdk==2.48.0
 

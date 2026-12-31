@@ -65,8 +65,9 @@ router.post(
     console.log("LLM Response:", llmResponse);
 
     // Determine provider based on model
-    const provider = effectiveModel.startsWith("llama-") || effectiveModel.startsWith("mixtral-") || 
-                     effectiveModel.startsWith("gemma") || effectiveModel.startsWith("qwen") ? "groq" : "openai";
+    const provider = effectiveModel.startsWith("llama-") || effectiveModel.startsWith("mixtral-") ||
+                     effectiveModel.startsWith("gemma") || effectiveModel.startsWith("qwen") ||
+                     effectiveModel.startsWith("openai/") ? "groq" : "openai";
 
     // Evaluate with DeepEval using specified metric
     // For LLM-only (no RAG), answer_relevancy makes most sense
@@ -160,13 +161,15 @@ ANSWER:`;
     const llmResponse = await callLLM(ragPrompt, effectiveModel, effectiveTemperature);
 
     // Determine provider based on model
-    const provider = effectiveModel.startsWith("llama-") || effectiveModel.startsWith("mixtral-") || 
-                     effectiveModel.startsWith("gemma") || effectiveModel.startsWith("qwen") ? "groq" : "openai";
+    const provider = effectiveModel.startsWith("llama-") || effectiveModel.startsWith("mixtral-") ||
+                     effectiveModel.startsWith("gemma") || effectiveModel.startsWith("qwen") ||
+                     effectiveModel.startsWith("openai/") ? "groq" : "openai";
 
     // 4. Evaluate using specified metric
     // For RAG, we have context (as array) and output
     const evalResult = await evalWithFields({
       context: [contextStr], // Convert string to array
+      query,
       output: llmResponse,
       metric: effectiveMetric,
       provider
@@ -240,6 +243,12 @@ router.post(
 
     // Determine effective metric
     const effectiveMetric = metric || "answer_relevancy";
+
+    if (["bias", "toxicity"].includes(String(effectiveMetric).toLowerCase()) && !query) {
+      return res.status(400).json({
+        error: `Missing required field: query (for ${String(effectiveMetric).toLowerCase()} metric)`
+      });
+    }
 
     // Build evaluation parameters based on what's provided
     const evalParams: any = {
@@ -318,13 +327,15 @@ router.get("/metrics", async (req: Request, res: Response) => {
         faithfulness: "Measures alignment with provided context - ideal for RAG systems",
         answer_relevancy: "Measures how well the answer addresses the question - good for QA systems", 
         contextual_precision: "Measures precision of retrieved context - useful for retrieval evaluation",
-        contextual_recall: "Measures coverage of expected information - helpful for completeness checking"
+        contextual_recall: "Measures coverage of expected information - helpful for completeness checking",
+        bias: "Measures unfair, prejudiced, discriminatory, or one-sided statements (lower is better)",
+        toxicity: "Measures abusive, hateful, threatening, or demeaning content (lower is better)"
       }
     });
   } catch (error) {
     res.status(500).json({
       error: "Could not fetch metrics information",
-      available_metrics: ["faithfulness", "answer_relevancy", "contextual_precision", "contextual_recall"]
+      available_metrics: ["faithfulness", "answer_relevancy", "contextual_precision", "contextual_recall", "bias", "toxicity"]
     });
   }
 });
